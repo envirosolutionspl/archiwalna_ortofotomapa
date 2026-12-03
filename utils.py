@@ -1,5 +1,4 @@
 import os
-from .constants import QT_VER
 from qgis.core import Qgis, QgsMessageLog, QgsApplication
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon, QPainter, QPalette, QPixmap
@@ -7,6 +6,7 @@ from qgis.PyQt.QtWidgets import QWidget
 from . import PLUGIN_NAME
 
 PLUGIN_DIR = os.path.dirname(__file__)
+
 
 class MessageUtils:
 
@@ -34,6 +34,7 @@ class MessageUtils:
             level=Qgis.MessageLevel.Critical
         )
 
+
 class ThemeUtils:
     """
     Motyw jasny/ciemny i logo dla okna wtyczki
@@ -50,17 +51,30 @@ class ThemeUtils:
             if theme_name:
                 name = theme_name.lower()
         except AttributeError as e:
-            MessageUtils.pushLogCritical(f"Atrybut motywu jest niedostępny (AttributeError): {e}")
+            MessageUtils.pushLogCritical(
+                f"Atrybut motywu jest niedostępny (AttributeError): {e}"
+            )
         except RuntimeError as e:
-            MessageUtils.pushLogCritical(f"Aplikacja QGIS nie jest w pełni zainicjalizowana (RuntimeError): {e}")
+            MessageUtils.pushLogCritical(
+                "Aplikacja QGIS nie jest w pełni zainicjalizowana "
+                f"(RuntimeError): {e}"
+            )
         except TypeError as e:
-            MessageUtils.pushLogCritical(f"Nieoczekiwany typ danych przy pobieraniu motywu (TypeError): {e}")
+            MessageUtils.pushLogCritical(
+                "Nieoczekiwany typ danych przy pobieraniu motywu "
+                f"(TypeError): {e}"
+            )
         except Exception as e:
-            MessageUtils.pushLogCritical(f"Nieoczekiwany błąd: {e}")
+            MessageUtils.pushLogCritical(
+                f"Nieoczekiwany błąd: {e}"
+            )
 
         if 'night' in name or 'dark' in name:
             return True
-        return QgsApplication.palette().color(QPalette.ColorRole.Window).lightness() < 128
+        return (
+            QgsApplication.palette().color(QPalette.ColorRole.Window)
+            .lightness() < 128
+        )
 
     @staticmethod
     def repolishAll(window):
@@ -87,7 +101,10 @@ class ThemeUtils:
         if pix.isNull():
             return
         dpr = label.devicePixelRatioF()
-        pix = pix.scaledToHeight(int(height * dpr), Qt.TransformationMode.SmoothTransformation)
+        pix = pix.scaledToHeight(
+            int(height * dpr),
+            Qt.TransformationMode.SmoothTransformation
+        )
         pix.setDevicePixelRatio(dpr)
         label.setScaledContents(False)
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
