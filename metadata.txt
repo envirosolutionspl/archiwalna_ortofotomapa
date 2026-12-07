@@ -7,7 +7,7 @@ name=Archiwalna Ortofotomapa
 qgisMinimumVersion=3.28
 qgisMaximumVersion=4.99
 description=Pozwala na wczytanie do QGIS archiwalnej ortofotomapy z geoportal.gov.pl. EN: Allows user to add archival orthophotomaps of Poland
-version=2.1.0
+version=2.1.1
 author=EnviroSolutions Sp. z o.o.
 email=gis@envirosolutions.pl
 supportsQt6=True
@@ -22,10 +22,12 @@ repository=https://github.com/envirosolutionspl/archiwalna_ortofotomapa
 
 hasProcessingProvider=no
 # Uncomment the following line and add your changelog:
-changelog=Wersja 2.1.0
-   * Zautomatyzowanie procesu publikacji wtyczek w repozytorium QGIS
-   * Zmiana działania qgisfeeda
+changelog=Wersja 2.1.1
+   * Poprawa jakości kodu - flake 8
 
+# Wersja 2.1.0
+# * Zautomatyzowanie procesu publikacji wtyczek w repozytorium QGIS
+# * Zmiana działania qgisfeeda
 # Wersja 2.0.0
 # * Zmiana całego ui dotyczącego wtyczki.
 # * Zmiana ui dotyczącego QGIS Feed.

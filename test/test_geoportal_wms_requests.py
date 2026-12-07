@@ -1,9 +1,9 @@
 import unittest
 import sys
 import os
-import importlib 
+import importlib
 from unittest.mock import MagicMock
-from .constants import YEARS 
+from .constants import YEARS
 from qgis.PyQt.QtCore import QObject
 from qgis.PyQt.QtNetwork import QNetworkRequest
 from qgis.core import (
@@ -21,6 +21,7 @@ sys.path.insert(0, plugins_dir)
 # nazwa folderu wtyczki
 plugin_package_name = os.path.basename(plugin_dir)
 
+
 class NetworkLogger(QObject):
     def __init__(self):
         super().__init__()
@@ -30,17 +31,18 @@ class NetworkLogger(QObject):
         self.last_status = None
         self.last_error = None
         self.last_url = "Nieznany URL"
-        self.reply_received = False 
+        self.reply_received = False
 
     def on_finished(self, reply):
         attr = QNetworkRequest.Attribute.HttpStatusCodeAttribute
-            
+
         self.last_status = reply.attribute(attr)
         self.last_error = reply.error()
         self.reply_received = True
 
+
 class TestGeoportalFutureProof(unittest.TestCase):
-    
+
     qgs = None
     nam = None
     logger = None
@@ -54,19 +56,20 @@ class TestGeoportalFutureProof(unittest.TestCase):
             cls.qgs.initQgis()
         else:
             cls.qgs = QgsApplication.instance()
-        
+
         cls.nam = QgsNetworkAccessManager.instance()
         cls.logger = NetworkLogger()
         cls.nam.finished.connect(cls.logger.on_finished)
-        
+
         cls.test_results = []
 
         # Importowanie modulu wtyczki
         module_name = f"{plugin_package_name}.archiwalna_ortofotomapa"
         plugin_module = importlib.import_module(module_name)
-        cls.ArchiwalnaOrtofotomapa = plugin_module.ArchiwalnaOrtofotomapa 
+        cls.ArchiwalnaOrtofotomapa = plugin_module.ArchiwalnaOrtofotomapa
 
-        # Inicjalizacja wtyczki w trybie testowym (bez UI i ciezkich zaleznosci)
+        # Inicjalizacja wtyczki w trybie testowym
+        # (bez UI i ciezkich zaleznosci)
         cls.iface_mock = MagicMock()
         cls.plugin = cls.ArchiwalnaOrtofotomapa(cls.iface_mock, is_tested=True)
 
@@ -75,13 +78,13 @@ class TestGeoportalFutureProof(unittest.TestCase):
         print("\n" + "="*60)
         print(f"RAPORT PODSUMOWUJĄCY ({len(cls.test_results)} przypadków)")
         print("="*60)
-        
+
         passed = [r for r in cls.test_results if r['status'] == 'OK']
         failed = [r for r in cls.test_results if r['status'] != 'OK']
-        
+
         print(f"SUKCES: {len(passed)}")
         print(f"BŁĄD:   {len(failed)}")
-        
+
         if failed:
             print("-" * 60)
             print("Szczegóły błędów:")
@@ -98,11 +101,11 @@ class TestGeoportalFutureProof(unittest.TestCase):
         for year in YEARS:
             with self.subTest(year=year):
                 self.logger.reset()
-                
+
                 uri = self.plugin.makeDataSourceUri(year)
 
                 layer = QgsRasterLayer(uri, f"orto_{year}", "wms")
-                
+
                 status = self.logger.last_status
                 result_entry = {'year': year, 'status': 'FAIL', 'reason': ''}
 
@@ -111,19 +114,22 @@ class TestGeoportalFutureProof(unittest.TestCase):
                 elif status != 200:
                     result_entry['reason'] = f"Kod HTTP {status}"
                 elif not layer.isValid():
-                    result_entry['reason'] = f"HTTP 200, ale warstwa Invalid: {layer.error().message()}"
+                    result_entry['reason'] = (
+                        f"HTTP 200, ale warstwa Invalid: "
+                        f"{layer.error().message()}"
+                    )
                 else:
                     result_entry['status'] = 'OK'
                     result_entry['reason'] = "OK"
 
                 self.test_results.append(result_entry)
-                
+
                 self.assertEqual(
-                    result_entry['status'], 
-                    'OK', 
+                    result_entry['status'],
+                    'OK',
                     f"Rok {year}: {result_entry['reason']}"
                 )
-                
+
                 # Warstwa sprzatajaca by uniknac bledu typu QWaitCondition
                 del layer
 
