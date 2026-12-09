@@ -24,6 +24,7 @@ hasProcessingProvider=no
 # Uncomment the following line and add your changelog:
 changelog=Wersja 2.1.1
    * Poprawa jakości kodu - flake 8
+   * Poprawa obsługi timeout w testach
 
 # Wersja 2.1.0
 # * Zautomatyzowanie procesu publikacji wtyczek w repozytorium QGIS
