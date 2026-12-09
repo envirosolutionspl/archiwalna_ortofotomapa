@@ -54,7 +54,7 @@ class TestGeoportalFutureProof(unittest.TestCase):
     logger = None
     test_results = []
     plugin = None
-    _old_timeout = None  # Domyślny timeout QGIS
+    _default_timeout = None  # Domyślny timeout QGIS
 
     @classmethod
     def setUpClass(cls):
@@ -64,7 +64,7 @@ class TestGeoportalFutureProof(unittest.TestCase):
         else:
             cls.qgs = QgsApplication.instance()
 
-        cls._old_timeout = QgsNetworkAccessManager.timeout()
+        cls._default_timeout = QgsNetworkAccessManager.timeout()
         QgsNetworkAccessManager.setTimeout(NETWORK_TIMEOUT_MS)
 
         cls.nam = QgsNetworkAccessManager.instance()
@@ -103,8 +103,8 @@ class TestGeoportalFutureProof(unittest.TestCase):
                 print(f" -> Rok {item['year']}: {item['reason']}")
         print("="*60 + "\n")
 
-        if cls._old_timeout is not None:
-            QgsNetworkAccessManager.setTimeout(cls._old_timeout)
+        if cls._default_timeout is not None:
+            QgsNetworkAccessManager.setTimeout(cls._default_timeout)
 
         if cls.qgs:
             cls.qgs.exitQgis()
@@ -127,7 +127,7 @@ class TestGeoportalFutureProof(unittest.TestCase):
                     result_entry['reason'] = "Brak odpowiedzi od GUGiK."
                 elif self.logger.timed_out:
                     result_entry['reason'] = (
-                        f"Przekroczono timeout: {NETWORK_TIMEOUT_MS // 1000}s."
+                        f"Przekroczono timeout: {NETWORK_TIMEOUT_MS} ms."
                     )
                 elif status is None:
                     result_entry['reason'] = (
