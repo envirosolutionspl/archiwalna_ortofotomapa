@@ -3,7 +3,7 @@ import sys
 import os
 import importlib
 from unittest.mock import MagicMock
-from .constants import YEARS
+from .constants import YEARS, NETWORK_TIMEOUT_MS
 from qgis.PyQt.QtCore import QObject
 from qgis.PyQt.QtNetwork import QNetworkRequest
 from qgis.core import (
@@ -30,6 +30,8 @@ class NetworkLogger(QObject):
     def reset(self):
         self.last_status = None
         self.last_error = None
+        self.last_error_str = ""
+        self.timed_out = False
         self.last_url = "Nieznany URL"
         self.reply_received = False
 
@@ -38,7 +40,11 @@ class NetworkLogger(QObject):
 
         self.last_status = reply.attribute(attr)
         self.last_error = reply.error()
+        self.last_error_str = reply.errorString()
         self.reply_received = True
+
+    def on_timeout(self, *args):
+        self.timed_out = True
 
 
 class TestGeoportalFutureProof(unittest.TestCase):
@@ -48,6 +54,7 @@ class TestGeoportalFutureProof(unittest.TestCase):
     logger = None
     test_results = []
     plugin = None
+    _old_timeout = None  # Domyślny timeout QGIS
 
     @classmethod
     def setUpClass(cls):
@@ -57,9 +64,13 @@ class TestGeoportalFutureProof(unittest.TestCase):
         else:
             cls.qgs = QgsApplication.instance()
 
+        cls._old_timeout = QgsNetworkAccessManager.timeout()
+        QgsNetworkAccessManager.setTimeout(NETWORK_TIMEOUT_MS)
+
         cls.nam = QgsNetworkAccessManager.instance()
         cls.logger = NetworkLogger()
         cls.nam.finished.connect(cls.logger.on_finished)
+        cls.nam.requestTimedOut.connect(cls.logger.on_timeout)
 
         cls.test_results = []
 
@@ -92,6 +103,9 @@ class TestGeoportalFutureProof(unittest.TestCase):
                 print(f" -> Rok {item['year']}: {item['reason']}")
         print("="*60 + "\n")
 
+        if cls._old_timeout is not None:
+            QgsNetworkAccessManager.setTimeout(cls._old_timeout)
+
         if cls.qgs:
             cls.qgs.exitQgis()
             cls.qgs = None
@@ -109,8 +123,16 @@ class TestGeoportalFutureProof(unittest.TestCase):
                 status = self.logger.last_status
                 result_entry = {'year': year, 'status': 'FAIL', 'reason': ''}
 
-                if status is None:
-                    result_entry['reason'] = "Timeout"
+                if not self.logger.reply_received:
+                    result_entry['reason'] = "Brak odpowiedzi od GUGiK."
+                elif self.logger.timed_out:
+                    result_entry['reason'] = (
+                        f"Przekroczono timeout: {NETWORK_TIMEOUT_MS // 1000}s."
+                    )
+                elif status is None:
+                    result_entry['reason'] = (
+                        f"Błąd sieci: {self.logger.last_error_str}"
+                    )
                 elif status != 200:
                     result_entry['reason'] = f"Kod HTTP {status}"
                 elif not layer.isValid():
